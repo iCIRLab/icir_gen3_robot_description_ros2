@@ -1,0 +1,97 @@
+<mujoco model="GEN3_URDF_V12">
+    <compiler angle="radian" />
+    <asset>
+        <mesh name="base_link" file="../meshes/base_link.STL" />
+        <mesh name="shoulder_link" file="../meshes/shoulder_link.STL" />
+        <mesh name="half_arm_1_link" file="../meshes/half_arm_1_link.STL" />
+        <mesh name="half_arm_2_link" file="../meshes/half_arm_2_link.STL" />
+        <mesh name="forearm_link" file="../meshes/forearm_link.STL" />
+        <mesh name="spherical_wrist_1_link" file="../meshes/spherical_wrist_1_link.STL" />
+        <mesh name="spherical_wrist_2_link" file="../meshes/spherical_wrist_2_link.STL" />
+        <mesh name="bracelet_with_vision_link" file="../meshes/bracelet_with_vision_link.STL" />
+        <mesh name="gripper_base_link"      file="../meshes/gripper_base_link.STL" />
+        <mesh name="right_finger_prox_link" file="../meshes/right_finger_prox_link.STL" />
+        <mesh name="right_finger_dist_link" file="../meshes/right_finger_dist_link.STL" />
+        <mesh name="left_finger_prox_link"  file="../meshes/left_finger_prox_link.STL" />
+        <mesh name="left_finger_dist_link"  file="../meshes/left_finger_dist_link.STL" />
+    </asset>
+    <worldbody>
+        <geom class="viz" type="mesh" rgba="0.75294 0.75294 0.75294 1" mesh="base_link" />
+        <body name="Shoulder_Link" pos="0 0 0.15643" quat="-3.67321e-06 1 0 0">
+            <inertial pos="-2.3e-05 -0.010364 -0.07336" quat="0.707051 0.0451246 -0.0453544 0.704263" mass="1.3773" diaginertia="0.00488868 0.00457 0.00135132" />
+            <joint name="Actuator1" pos="0 0 0" axis="0 0 1" damping="3" frictionloss="5.5"/>
+            <geom class="viz" type="mesh" rgba="0.75294 0.75294 0.75294 1" mesh="shoulder_link" />
+            <body name="HalfArm1_Link" pos="0 0.005375 -0.12838" quat="0.707105 0.707108 0 0">
+                <inertial pos="-4.4e-05 -0.09958 -0.013278" quat="0.482348 0.516286 -0.516862 0.483366" mass="1.1636" diaginertia="0.0113017 0.011088 0.00102532" />
+                <joint name="Actuator2" pos="0 0 0" axis="0 0 1" limited="true" range="-2.41 2.41" damping="3" frictionloss="5.5" />
+                <geom class="viz" type="mesh" rgba="0.75294 0.75294 0.75294 1" mesh="half_arm_1_link" />
+                <body name="HalfArm2_Link" pos="0 -0.21038 -0.006375" quat="0.707105 -0.707108 0 0">
+                    <inertial pos="-4.4e-05 -0.006641 -0.117892" quat="0.706144 0.0213722 -0.0209128 0.707437" mass="1.1636" diaginertia="0.0111633 0.010932 0.00100671" />
+                    <joint name="Actuator3" pos="0 0 0" axis="0 0 1" damping="3" frictionloss="5.5"/>
+                    <geom class="viz" type="mesh" rgba="0.75294 0.75294 0.75294 1" mesh="half_arm_2_link" />
+                    <body name="ForeArm_Link" pos="0 0.006375 -0.21038" quat="0.707105 0.707108 0 0">
+                        <inertial pos="-1.8e-05 -0.075478 -0.015006" quat="0.483678 0.515961 -0.515859 0.483455" mass="0.9302" diaginertia="0.00834839 0.008147 0.000598606" />
+                        <joint name="Actuator4" pos="0 0 0" axis="0 0 1" limited="true" range="-2.66 2.66" damping="3" frictionloss="5.5" />
+                        <geom class="viz" type="mesh" rgba="0.75294 0.75294 0.75294 1" mesh="forearm_link" />
+                        <body name="SphericalWrist1_Link" pos="0 -0.20843 -0.006375" quat="0.707105 -0.707108 0 0">
+                            <inertial pos="1e-06 -0.009432 -0.063883" quat="0.703558 0.0707492 -0.0707492 0.703558" mass="0.6781" diaginertia="0.00165901 0.001596 0.000346988" />
+                            <joint name="Actuator5" pos="0 0 0" axis="0 0 1" damping="3" frictionloss="5.5"/>
+                            <geom class="viz" type="mesh" rgba="0.75294 0.75294 0.75294 1" mesh="spherical_wrist_1_link" />
+                            <body name="SphericalWrist2_Link" pos="0 0.00017505 -0.10593" quat="0.707105 0.707108 0 0">
+                                <inertial pos="1e-06 -0.045483 -0.00965" quat="0.44426 0.550121 -0.550121 0.44426" mass="0.6781" diaginertia="0.00170087 0.001641 0.00035013" />
+                                <joint name="Actuator6" pos="0 0 0" axis="0 0 1" limited="true" range="-2.23 2.23" damping="3" frictionloss="5.5" />
+                                <geom class="viz" type="mesh" rgba="0.75294 0.75294 0.75294 1" mesh="spherical_wrist_2_link" />
+                                <body name="Bracelet_Link" pos="0 -0.10593 -0.00017505" quat="0.707105 -0.707108 0 0">
+                                    <inertial pos="-0.000281 -0.011402 -0.029798" quat="0.601961 0.40663 -0.381169 0.571843" mass="0.5006" diaginertia="0.000657515 0.000586793 0.000320693" />
+                                    <joint name="Actuator7" pos="0 0 0" axis="0 0 1" damping="3" frictionloss="5.5"/>
+                                    <geom class="viz" type="mesh" rgba="0.75294 0.75294 0.75294 1" mesh="bracelet_with_vision_link" />
+                                    <body name="GRIPPER_BASE" pos="0 0 0" quat="0 1 0 0">
+                                    <geom class="viz" type="mesh" rgba="0.75294 0.75294 0.75294 1" mesh="gripper_base_link" />
+                                    <body name="Right_Finger_Prox" pos="0 -0.030501 0.070003" quat="0.7071 0 0.7071 0">
+                                        <inertial pos="0.020257 0.0063483 6.991E-05" mass="0.018385" diaginertia="2.29E-06 4.56E-06 4.77E-06" />
+                                        <joint name="RIGHT_BOTTOM" axis="0 0 1" limited="true" range="-0.09 0.96" damping="2.0" frictionloss="0.1" />
+                                        <geom class="viz" type="mesh" rgba="0.75294 0.75294 0.75294 1" mesh="right_finger_prox_link" />
+                                        <geom type="capsule" fromto="-0.005 0.004 0 -0.044 0.004 0" size="0.010" friction="0.8 0.1 0.01" condim="4" solimp="0.9 0.95 0.001" solref="0.01 1" contype="2" conaffinity="2" rgba="0 0 0 0"/>
+                                        <body name="Right_Finger_Dist" pos="-0.045636 0.020423 0">
+                                            <inertial pos="0.018488 0.0011091 0" mass="0.010748" diaginertia="6.3E-07 1.83E-06 1.61E-06" />
+                                            <joint name="RIGHT_TIP" axis="0 0 1" limited="true" range="-1.03 0.21" damping="1.0" frictionloss="0.1" />
+                                            <geom class="viz" type="mesh" rgba="0.75294 0.75294 0.75294 1" mesh="right_finger_dist_link" />
+                                            <geom type="capsule" fromto="-0.002 0 0 -0.040 0 0" size="0.008" friction="0.8 0.1 0.01" condim="4" solimp="0.9 0.95 0.001" solref="0.01 1" contype="2" conaffinity="2" rgba="0 0 0 0"/>
+                                        </body>
+                                    </body>
+                                    <body name="Left_Finger_Prox" pos="0 0.0305 0.070003" quat="0.7071 0 0.7071 0">
+                                        <inertial pos="0.020257 0.0063483 6.99E-05" mass="0.018385" diaginertia="2.29E-06 4.56E-06 4.77E-06" />
+                                        <joint name="LEFT_BOTTOM" axis="0 0 1" limited="true" range="-0.96 0.09" damping="2.0" frictionloss="0.1" />
+                                        <geom class="viz" type="mesh" rgba="0.75294 0.75294 0.75294 1" mesh="left_finger_prox_link" />
+                                        <geom type="capsule" fromto="-0.005 -0.004 0 -0.044 -0.004 0" size="0.010" friction="0.8 0.1 0.01" condim="4" solimp="0.9 0.95 0.001" solref="0.01 1" contype="2" conaffinity="2" rgba="0 0 0 0"/>
+                                        <body name="Left_Finger_Dist" pos="-0.045636 -0.020423 6.9901E-05">
+                                            <inertial pos="-0.018488 0.0011091 0" mass="0.010748" diaginertia="6.3E-07 1.83E-06 1.61E-06" />
+                                            <joint name="LEFT_TIP" axis="0 0 -1" limited="true" range="-0.21 1.03" damping="1.0" frictionloss="0.1" />
+                                            <geom class="viz" type="mesh" rgba="0.75294 0.75294 0.75294 1" mesh="left_finger_dist_link" />
+                                            <geom type="capsule" fromto="-0.002 0 0 -0.040 0 0" size="0.008" friction="0.8 0.1 0.01" condim="4" solimp="0.9 0.95 0.001" solref="0.01 1" contype="2" conaffinity="2" rgba="0 0 0 0"/>
+                                        </body>
+                                    </body>
+                                    </body>
+                                </body>
+                            </body>
+                        </body>
+                    </body>
+                </body>
+            </body>
+        </body>
+    </worldbody>
+    <actuator>    
+        <motor name="Actuator1" joint="Actuator1" forcerange="-500 500"/>
+        <motor name="Actuator2" joint="Actuator2" forcerange="-500 500"/>
+        <motor name="Actuator3" joint="Actuator3" forcerange="-500 500"/>
+        <motor name="Actuator4" joint="Actuator4" forcerange="-500 500"/>
+        <motor name="Actuator5" joint="Actuator5" forcerange="-500 500"/>
+        <motor name="Actuator6" joint="Actuator6" forcerange="-500 500"/>
+        <motor name="Actuator7" joint="Actuator7" forcerange="-500 500"/>
+        <motor name="RIGHT_BOTTOM" joint="RIGHT_BOTTOM" forcerange="-1 1"/>
+        <motor name="RIGHT_TIP"    joint="RIGHT_TIP"    forcerange="-0.5 0.5"/>
+        <motor name="LEFT_BOTTOM"  joint="LEFT_BOTTOM"  forcerange="-1 1"/>
+        <motor name="LEFT_TIP"     joint="LEFT_TIP"     forcerange="-0.5 0.5"/>
+
+    </actuator>
+</mujoco>
