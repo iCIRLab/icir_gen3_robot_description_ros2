@@ -7,8 +7,6 @@ endif()
 
 find_package(ament_cmake REQUIRED)
 
-# 📂 보통 여기엔 launch 폴더가 없거나, meshes/urdf만 중요함.
-# 에러 나면 없는 폴더(launch 등)는 지워주면 됨!
 install(DIRECTORY
   arms
   grippers
