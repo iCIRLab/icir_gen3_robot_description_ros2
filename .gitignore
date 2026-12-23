@@ -1,0 +1,8 @@
+# SMPL-X 에서 만든 메시와 MJCF. 비상업 연구 라이선스라 재배포하지 않는다.
+# icir_tutorial_pinocchio_ros2 의 utility/make_smplx_*.py 로 다시 만든다.
+icir_gen3_description/7dof/meshes/smplx_mannequin*.stl
+icir_gen3_description/7dof/meshes/smplx_collision*/
+icir_gen3_description/7dof/meshes/smplx_humanoid/
+icir_gen3_description/7dof/urdf/smplx_collision_*.xml
+icir_gen3_description/7dof/urdf/smplx_bed*.xml
+icir_gen3_description/7dof/urdf/smplx_humanoid.xml

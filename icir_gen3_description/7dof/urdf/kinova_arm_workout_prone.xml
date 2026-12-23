@@ -1,0 +1,57 @@
+<!-- Same workout scene as kinova_arm_workout.xml, with the mannequin lying face
+     down instead of standing. The only difference is which humanoid file is
+     included; everything else - options, floor, lights, keyframes - is copied
+     because MuJoCo's <include> path is fixed and a scene cannot be
+     parameterised. Keep the two in step. -->
+<mujoco model="kinova_workout_field_prone">
+	<option timestep="0.001" integrator="implicitfast" cone="elliptic" noslip_iterations="10"/>
+
+	<include file="GEN3_URDF_V12.xml"/>
+	<include file="humanoid_prone.xml"/>
+	<asset>
+		<texture name="floor_tex" type="2d" builtin="checker" rgb1=".2 .3 .4" rgb2=".1 .2 .3" width="100" height="100" />
+		<material name="floor_material" texture="floor_tex" texuniform="true" />
+	</asset>
+	<default>
+        <default class ="viz">
+            <geom contype="0" conaffinity="0" group="1" type="mesh" rgba=".6 .6 .7 1" />
+        </default>
+        <default class="cls">
+            <geom group="2" rgba="0.79216 0.81961 0.93333 0.5"/>
+        </default>
+        <default class="gripper">
+            <geom friction="2 0.1 0.01" condim="4" solimp="0.7 0.9 0.001" solref="0.05 1"/>
+        </default>
+    </default>
+
+	<worldbody>
+		<geom name="ground" type="plane" size="5 5 1" pos="0 0 0"  material="floor_material" condim="6"/>
+
+		<!-- 서 있는 씬보다 훨씬 어둡다. 누운 몸은 위를 향한 등으로 조명을 정면으로
+		     다 받고 손목 카메라도 같은 방향에서 내려다봐서, 서 있는 씬의 밝기를
+		     그대로 쓰면 등이 날아가 NLF가 짚을 음영이 사라진다.
+
+		     측정(2026-08-10, LOOK 자세의 손목 카메라 화면):
+		         밝기 배율   평균   포화(>250)   표준편차
+		         1.00        239      70.0%        36.3   <- NLF 실패
+		         0.50        206      42.9%        55.7
+		         0.30        174       9.7%        59.8
+		         0.20        146       0.0%        53.2   <- 선택
+		     비교용으로 NLF가 성공하던 서 있는 씬은 평균 36 / 포화 1.6% /
+		     표준편차 63.7이다. 포화가 0이고 대비가 남는 선을 골랐다. -->
+		<light directional="false" diffuse=".16 .16 .16" specular="0.3 0.3 0.3" pos="1 1 3" dir="-1 -1 -3"/>
+		<light directional="false" diffuse=".16 .16 .16" specular="0.3 0.3 0.3" pos="1 -1 3" dir="-1 1 -3"/>
+		<light directional="false" diffuse=".16 .16 .16" specular="0.3 0.3 0.3" pos="-1 0 3" dir="1 0 -3"/>
+		<!-- Both track the body's centre of mass; moved to the far side and higher
+		     up so they light the back rather than the floor beside it. -->
+		<light name="workout_spotlight" mode="targetbodycom" target="smplx_mannequin" diffuse="0.24 0.24 0.24" specular="0.3 0.3 0.3" pos="1.6 -1.2 2.5" cutoff="50"/>
+		<light name="workout_fill" mode="targetbodycom" target="smplx_mannequin" diffuse="0.20 0.20 0.20" specular="0.2 0.2 0.2" pos="0.5 0.6 2.2" cutoff="50"/>
+	</worldbody>
+    <keyframe>
+        <!-- qpos is 7 (arm only), same as the standing scene - see
+             kinova_arm_workout.xml for why the gripper joints are gone. -->
+        <key name="front" time="0" qpos="0 0 0 0 0 0 0"/>
+        <!-- Home pose (icir_tutorial_pinocchio's "h" key): 0 -45 0 90 0 45 0 deg -->
+        <key name="home" time="0" qpos="0 -0.7853982 0 1.5707963 0 0.7853982 0"/>
+    </keyframe>
+</mujoco>

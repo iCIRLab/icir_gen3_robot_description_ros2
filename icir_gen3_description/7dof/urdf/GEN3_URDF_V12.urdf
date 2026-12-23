@@ -1,8 +1,11 @@
 <?xml version="1.0" ?>
 <robot name="GEN3_URDF_V12" version="1.0">
   <link name="world"/>
+  <!-- 0.65m pedestal. Must match the arm base offset in GEN3_URDF_V12.xml (MuJoCo);
+       this URDF is what TF and Pinocchio use, so a mismatch would put every frame
+       0.65m away from where the simulator actually renders it. -->
   <joint name="world_to_base" type="fixed">
-    <origin rpy="0 0 0" xyz="0 0 0"/>
+    <origin rpy="0 0 0" xyz="0 0 0.65"/>
     <parent link="world"/>
     <child link="kinova_link0"/>
   </joint>
@@ -231,7 +234,26 @@
     <axis xyz="0 0 1" />
     <limit effort="9" velocity="0.8727" />
   </joint>
-  <link name="EndEffector_Link" />
+  <!-- 마사지 프로브의 관성. MJCF(GEN3_URDF_V12.xml)의 MASSAGE_PROBE는 geom
+       밀도에서 질량 85g이 붙는데 이 링크는 비어 있어서 Pinocchio 질량이 0이었다.
+       그 차이가 중력 토크 오차로 나타나고, 토크 잔차에서는 접촉이 없는데도
+       외력이 있는 것처럼 보이는 상수 바이어스가 된다(A4에서 0.365 N·m, 목표
+       접촉력 5N이 손목에서 만드는 1.2 N·m의 30%라 무시할 수 없다).
+
+       값은 MuJoCo가 컴파일한 MASSAGE_PROBE 바디에서 그대로 가져왔다. 좌표는
+       Bracelet_Link 기준 COM (0, 0, -0.080026)을 이 링크의 프레임으로 옮긴
+       것이다 - EndEffector 조인트가 z로 -0.061525 이동시키고 x축으로 180도
+       돌리므로 (0, 0, -0.080026) -> (0, 0, +0.018501)이 된다. 관성 텐서는
+       주축이 대각이고 x축 180도 회전에 대해 불변이라 값이 그대로다.
+
+       MJCF의 프로브 geom(크기/위치/밀도)을 바꾸면 이 값도 같이 고쳐야 한다. -->
+  <link name="EndEffector_Link">
+    <inertial>
+      <origin xyz="0 0 0.018501" rpy="0 0 0" />
+      <mass value="0.085317" />
+      <inertia ixx="1.33132E-04" ixy="0" ixz="0" iyy="1.33132E-04" iyz="0" izz="1.15660E-05" />
+    </inertial>
+  </link>
   <joint name="EndEffector" type="fixed">
     <origin xyz="0 0 -0.0615250000000001" rpy="3.14159265358979 1.09937075168372E-32 0" />
     <parent link="Bracelet_Link" />

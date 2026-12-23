@@ -41,6 +41,8 @@
 	</worldbody>
     <keyframe>
         <!-- arm(7) + gripper(4: RIGHT_BOTTOM RIGHT_TIP LEFT_BOTTOM LEFT_TIP) + box freejoint(7: x y z qw qx qy qz) -->
-        <key name="front" time="0" qpos="0 0 0 0 0 0 0 0 0 0 0 0.6 0.0 0.325 1 0 0 0"/>
+        <!-- Gripper joints (4) removed from qpos; the trailing 7 are the free body. -->
+        <!-- <key name="front" time="0" qpos="0 0 0 0 0 0 0 0 0 0 0 0.6 0.0 0.325 1 0 0 0"/> -->
+        <key name="front" time="0" qpos="0 0 0 0 0 0 0 0.6 0.0 0.325 1 0 0 0"/>
     </keyframe>
 </mujoco>

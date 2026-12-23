@@ -16,35 +16,153 @@
         <mesh name="left_finger_dist_link"  file="../meshes/left_finger_dist_link.STL" />
     </asset>
     <worldbody>
-        <geom class="viz" type="mesh" rgba="0.75294 0.75294 0.75294 1" mesh="base_link" />
-        <body name="Shoulder_Link" pos="0 0 0.15643" quat="-3.67321e-06 1 0 0">
+        <!-- Arm mounted on a 0.65m pedestal rather than the floor. A floor-mounted
+             Gen3 physically cannot reach a standing person's back: its envelope
+             tops out around z=1.12m, while the mid/upper spine sits at z=1.14-1.19m,
+             so no horizontal placement of the subject helps.
+
+             0.65 is chosen together with the mannequin standing at x=0.60, which
+             keeps the arm at 59-75% of full extension across the spine. Reachable
+             is not the same as usable: past ~95% extension the arm is effectively
+             straight and can neither generate nor sense force along its own axis,
+             which is exactly what admittance control needs. Pushing the subject
+             further out to widen the camera's view drove those numbers to 95%+,
+             and bought nothing - the wrist camera cannot frame a whole standing
+             body at any reachable distance, so whole-body perception needs its own
+             camera rather than a compromised arm placement.
+
+             Keep this in sync with world_to_base in GEN3_URDF_V12.urdf - the URDF
+             drives TF and Pinocchio, and if the two disagree every camera-to-world
+             transform is silently off by the difference. -->
+        <geom name="arm_pedestal" type="cylinder" size="0.09 0.325" pos="0 0 0.325" rgba="0.35 0.35 0.38 1"/>
+        <geom class="viz" type="mesh" rgba="0.75294 0.75294 0.75294 1" mesh="base_link" pos="0 0 0.65" />
+        <body name="Shoulder_Link" pos="0 0 0.80643" quat="-3.67321e-06 1 0 0">
             <inertial pos="-2.3e-05 -0.010364 -0.07336" quat="0.707051 0.0451246 -0.0453544 0.704263" mass="1.3773" diaginertia="0.00488868 0.00457 0.00135132" />
-            <joint name="Actuator1" pos="0 0 0" axis="0 0 1" damping="3" frictionloss="5.5"/>
+            <!-- frictionloss 5.5 -> 0.05. damping=3은 그대로 둔다.
+                 (원본은 최초 임포트 b014e9d "iCIR_migration"부터 7개 관절 전부
+                  damping=3 frictionloss=5.5 균일값이었다.)
+
+                 damping을 안 건드리는 이유: MuJoCo가 damping을 qfrc_passive로
+                 내보내고 force_estimator.hpp의 jointExternalTorque()가 그걸
+                 정확히 빼므로 추정을 오염시키지 않는다. 팔이 얌전한 것도
+                 대부분 damping 몫이라, frictionloss만 내려도 거동은 유지된다.
+
+                 frictionloss를 내리는 이유 (2026-08-03 측정):
+                 아무것도 안 닿은 상태(프로브 센서 0.84N = 자중)에서 추정
+                 손끝힘이 22~62N으로 출렁였다. qfrc_constraint를 보면 관절
+                 3~4개가 ±5.50에 포화해 있고 그 부호가 수시로 뒤집힌다
+                 (A2 +5.50 -> -5.50, A4 -5.50 -> +5.24, A6 -5.50 -> +5.50).
+                 목표 접촉력이 5N인데 잡음이 그 4~12배다. 실제로 18~30N으로
+                 눌러도 추정은 4.2~4.5N에 머물고, 안 닿았는데 27~40N이 나와
+                 어드미턴스가 최고 속도로 밀렸다.
+
+                 영점 보정으로는 못 지운다: 건조 마찰은 그 자세의 상수
+                 오프셋이 아니라 ±5.5 N.m 폭의 부호가 뒤집히는 데드존이라,
+                 어떤 영점도 반전 한 번이면 11 N.m 어긋난다.
+
+                 0.1을 거쳐 0.05로 (2차 측정):
+                 0.1에서 무접촉 헛것이 0.28~0.79N까지 내려와 추정이 실제
+                 접촉을 따라가기 시작했다(247N->246N, 296N->295N, 11.0N->12.6N).
+                 다만 바이어스를 뺀 값이 0.63~0.96N으로 데드밴드 1.0N 바로
+                 밑에 붙었고 두 번 넘어섰다(1.32N, 1.41N -> 무접촉인데 팔이
+                 2.6~2.8mm/s로 밀림). 마진이 0.04N뿐이라 절반으로 내렸다.
+                 헛것이 마찰에 선형이므로 0.05에서 0.15~0.4N, 데드밴드까지
+                 약 2~3배 여유가 생긴다.
+
+                 데드밴드를 올려서 막지 않은 이유: 데드밴드 이하의 힘은
+                 아예 측정할 수 없으므로, 1.0 -> 1.5N은 목표 접촉력 5N의
+                 30%를 영구히 버리는 것이다. 잡음을 줄이는 쪽이 분해능을
+                 버리는 쪽보다 낫다.
+
+                 0으로 두지 않는 건 이상화를 피하려는 것이고, 실물 Gen3도
+                 하모닉 드라이브 마찰을 펌웨어가 상당 부분 보상하므로 이
+                 수준이 오히려 실물에 가깝다.
+
+                 잔차 계산 자체는 정확하다 - 모든 프레임에서 잔차가 MuJoCo의
+                 qfrc_constraint와 소수점까지 일치했다. 고친 건 추정기가 아니라
+                 신호보다 큰 잡음이었다. -->
+            <joint name="Actuator1" pos="0 0 0" axis="0 0 1" damping="3" frictionloss="0.05"/>
             <geom class="viz" type="mesh" rgba="0.75294 0.75294 0.75294 1" mesh="shoulder_link" />
             <body name="HalfArm1_Link" pos="0 0.005375 -0.12838" quat="0.707105 0.707108 0 0">
                 <inertial pos="-4.4e-05 -0.09958 -0.013278" quat="0.482348 0.516286 -0.516862 0.483366" mass="1.1636" diaginertia="0.0113017 0.011088 0.00102532" />
-                <joint name="Actuator2" pos="0 0 0" axis="0 0 1" limited="true" range="-2.41 2.41" damping="3" frictionloss="5.5" />
+                <joint name="Actuator2" pos="0 0 0" axis="0 0 1" limited="true" range="-2.41 2.41" damping="3" frictionloss="0.05" />
                 <geom class="viz" type="mesh" rgba="0.75294 0.75294 0.75294 1" mesh="half_arm_1_link" />
                 <body name="HalfArm2_Link" pos="0 -0.21038 -0.006375" quat="0.707105 -0.707108 0 0">
                     <inertial pos="-4.4e-05 -0.006641 -0.117892" quat="0.706144 0.0213722 -0.0209128 0.707437" mass="1.1636" diaginertia="0.0111633 0.010932 0.00100671" />
-                    <joint name="Actuator3" pos="0 0 0" axis="0 0 1" damping="3" frictionloss="5.5"/>
+                    <joint name="Actuator3" pos="0 0 0" axis="0 0 1" damping="3" frictionloss="0.05"/>
                     <geom class="viz" type="mesh" rgba="0.75294 0.75294 0.75294 1" mesh="half_arm_2_link" />
                     <body name="ForeArm_Link" pos="0 0.006375 -0.21038" quat="0.707105 0.707108 0 0">
                         <inertial pos="-1.8e-05 -0.075478 -0.015006" quat="0.483678 0.515961 -0.515859 0.483455" mass="0.9302" diaginertia="0.00834839 0.008147 0.000598606" />
-                        <joint name="Actuator4" pos="0 0 0" axis="0 0 1" limited="true" range="-2.66 2.66" damping="3" frictionloss="5.5" />
+                        <joint name="Actuator4" pos="0 0 0" axis="0 0 1" limited="true" range="-2.66 2.66" damping="3" frictionloss="0.05" />
                         <geom class="viz" type="mesh" rgba="0.75294 0.75294 0.75294 1" mesh="forearm_link" />
                         <body name="SphericalWrist1_Link" pos="0 -0.20843 -0.006375" quat="0.707105 -0.707108 0 0">
                             <inertial pos="1e-06 -0.009432 -0.063883" quat="0.703558 0.0707492 -0.0707492 0.703558" mass="0.6781" diaginertia="0.00165901 0.001596 0.000346988" />
-                            <joint name="Actuator5" pos="0 0 0" axis="0 0 1" damping="3" frictionloss="5.5"/>
+                            <joint name="Actuator5" pos="0 0 0" axis="0 0 1" damping="3" frictionloss="0.05"/>
                             <geom class="viz" type="mesh" rgba="0.75294 0.75294 0.75294 1" mesh="spherical_wrist_1_link" />
                             <body name="SphericalWrist2_Link" pos="0 0.00017505 -0.10593" quat="0.707105 0.707108 0 0">
                                 <inertial pos="1e-06 -0.045483 -0.00965" quat="0.44426 0.550121 -0.550121 0.44426" mass="0.6781" diaginertia="0.00170087 0.001641 0.00035013" />
-                                <joint name="Actuator6" pos="0 0 0" axis="0 0 1" limited="true" range="-2.23 2.23" damping="3" frictionloss="5.5" />
+                                <joint name="Actuator6" pos="0 0 0" axis="0 0 1" limited="true" range="-2.23 2.23" damping="3" frictionloss="0.05" />
                                 <geom class="viz" type="mesh" rgba="0.75294 0.75294 0.75294 1" mesh="spherical_wrist_2_link" />
                                 <body name="Bracelet_Link" pos="0 -0.10593 -0.00017505" quat="0.707105 -0.707108 0 0">
                                     <inertial pos="-0.000281 -0.011402 -0.029798" quat="0.601961 0.40663 -0.381169 0.571843" mass="0.5006" diaginertia="0.000657515 0.000586793 0.000320693" />
-                                    <joint name="Actuator7" pos="0 0 0" axis="0 0 1" damping="3" frictionloss="5.5"/>
-                                    <geom class="viz" type="mesh" rgba="0.75294 0.75294 0.75294 1" mesh="bracelet_with_vision_link" />
+                                    <joint name="Actuator7" pos="0 0 0" axis="0 0 1" damping="3" frictionloss="0.05"/>
+                                    <!-- Gen3's built-in vision module: position taken from the factory
+                                         kortex_description/arms/gen3/7dof/urdf/gen3_macro.xacro camera_color_frame
+                                         (bracelet_link -> end_effector_link -> camera_color_frame), composed into a
+                                         single Bracelet_Link-relative transform. Orientation (xyaxes) was NOT taken
+                                         from camera_color_frame's raw axes (that pointed backward toward the arm base
+                                         when checked in sim) - it's set so the camera faces along Bracelet_Link's
+                                         actual forward direction with an upright image, verified via MuJoCo FK.
+                                         pos was then rotated -90deg about this link's Z (Actuator7/wrist-roll axis,
+                                         the gripper's cross-section plane): original (0,-0.05639,-0.05848) sat on
+                                         the same y-axis as GRIPPER_BASE's fingers (both fingers are at x=0 in this
+                                         frame, since GRIPPER_BASE's quat="0 1 0 0" maps their gripper-local y to
+                                         bracelet-local y), so the left finger swept right through the camera's view.
+                                         Moving to the x-axis puts the camera equidistant from both fingers instead.
+                                         xyaxes is unchanged - Z is the viewing axis here too, so this rotation only
+                                         shifts the mount point, not the look direction.
+
+                                         The mesh's molded-in vision-module bump is baked into the STL at that same
+                                         original (0,-0.05639,-0.05848) spot, so this geom (and only this geom, not
+                                         the body/joint) carries the same -90deg-about-Z quat as the camera pos
+                                         rotation above. That swings the visual bump to line up exactly with the
+                                         camera, and it's seamless because Actuator7 is the wrist-roll joint - this
+                                         cross-section is already rotationally symmetric by mechanical necessity. -->
+                                    <geom class="viz" type="mesh" rgba="0.75294 0.75294 0.75294 1" mesh="bracelet_with_vision_link" quat="0.7071068 0 0 -0.7071068" />
+                                    <camera name="wrist_cam" mode="fixed" resolution="640 480" fovy="58" pos="-0.05639 0 -0.05848" xyaxes="0 1 0 -1 0 0"/>
+                                    <!-- Massage-gun style probe: a ball on a short stem, replacing the
+                                         two-finger gripper for palpation work. A sphere is its own collision
+                                         shape in MuJoCo, so visual and contact geometry are the same object -
+                                         no mesh-vs-capsule mismatch like the fingers had, where the visual was
+                                         45mm across but the collision capsule only 16mm, making the fingers
+                                         look buried in the body while touching nothing.
+
+                                         Laid along Bracelet_Link's local -z, which is also the wrist camera's
+                                         viewing axis, so the probe sits in the middle of the camera image.
+                                         The ball reaches 134mm out, a little past where the fingertips were
+                                         (116mm). contype/conaffinity 2 matches the arm's existing collision
+                                         convention and overlaps the mannequin's mask of 3. -->
+                                    <body name="MASSAGE_PROBE" pos="0 0 0">
+                                        <geom name="probe_stem" type="cylinder" fromto="0 0 0 0 0 -0.09" size="0.012"
+                                              rgba="0.25 0.25 0.28 1" contype="2" conaffinity="2" condim="3"
+                                              friction="0.8 0.1 0.01" solimp="0.9 0.95 0.001" solref="0.01 1"/>
+                                        <geom name="probe_ball" type="sphere" pos="0 0 -0.112" size="0.022"
+                                              rgba="0.15 0.15 0.18 1" contype="2" conaffinity="2" condim="3"
+                                              friction="0.8 0.1 0.01" solimp="0.9 0.95 0.001" solref="0.01 1"/>
+                                        <!-- Contact point: the ball's far surface. This is the frame to drive
+                                             in Cartesian control and the one to compare against the estimated
+                                             spine target. -->
+                                        <site name="probe_tip" pos="0 0 -0.134" size="0.004" rgba="1 0 0 1"/>
+                                    </body>
+
+                                    <!-- Two-finger gripper, commented out rather than deleted. Palpation never
+                                         grasps, and the fingers split contact across two surfaces while their
+                                         collision capsules did not match their visuals. Restoring it means
+                                         uncommenting this block, putting the 4 gripper joints back into the
+                                         keyframes (qpos 7 -> 11), re-enabling the gripper URDF injection in the
+                                         launch files, and un-commenting the gripper blocks in
+                                         icir_tutorial_pinocchio_sim.cpp. -->
+<!--
                                     <body name="GRIPPER_BASE" pos="0 0 0" quat="0 1 0 0">
                                     <geom class="viz" type="mesh" rgba="0.75294 0.75294 0.75294 1" mesh="gripper_base_link" />
                                     <body name="Right_Finger_Prox" pos="0 -0.030501 0.070003" quat="0.7071 0 0.7071 0">
@@ -72,6 +190,7 @@
                                         </body>
                                     </body>
                                     </body>
+-->
                                 </body>
                             </body>
                         </body>
@@ -88,10 +207,42 @@
         <motor name="Actuator5" joint="Actuator5" forcerange="-500 500"/>
         <motor name="Actuator6" joint="Actuator6" forcerange="-500 500"/>
         <motor name="Actuator7" joint="Actuator7" forcerange="-500 500"/>
+        <!-- Gripper actuators, commented out with the gripper bodies above. The probe
+             is rigid and needs none. Restore alongside the gripper block. -->
+        <!--
         <motor name="RIGHT_BOTTOM" joint="RIGHT_BOTTOM" forcerange="-1 1"/>
         <motor name="RIGHT_TIP"    joint="RIGHT_TIP"    forcerange="-0.5 0.5"/>
         <motor name="LEFT_BOTTOM"  joint="LEFT_BOTTOM"  forcerange="-1 1"/>
         <motor name="LEFT_TIP"     joint="LEFT_TIP"     forcerange="-0.5 0.5"/>
+        -->
 
     </actuator>
+
+    <!-- 프로브 접촉력 측정 (검증 전용).
+         MuJoCo의 force/torque 센서는 site가 속한 몸체(MASSAGE_PROBE)와 그 부모
+         (Bracelet_Link) 사이에 전달되는 힘을 site 프레임으로 준다. 프로브에만
+         걸리므로 팔 관절의 마찰이나 관절 한계가 섞이지 않는다 - qfrc_constraint
+         가 못 하는 "접촉만 따로 보기"가 이걸로 된다.
+
+         부호와 자중: 최소 재현 실험 결과 센서값은 접촉력과 부호가 반대이고
+         크기가 프로브 자중만큼 작다(접촉 50.45N일 때 센서 -49.62N, 차이 0.834N
+         = 0.085kg x 9.81). 즉 접촉력 = -센서 + 프로브 중력항이다. 5N 목표에서
+         0.83N은 17%라 무시하면 안 된다.
+
+         왜 mj_contactForce가 아닌가: data->contact/efc_force는 arena 할당
+         영역이라 락 없는 플러그인 스레드에서 읽으면 시뮬레이터가 SIGSEGV로
+         죽는다(실제로 죽였다). 센서 출력은 mjData의 고정 버퍼인 sensordata로
+         나오므로 안전하다.
+
+         이건 제어 입력이 아니다. 시뮬레이터만 아는 값이라 실물로 전이되지
+         않는다(설계 문서 §3.5의 A안 폐기 근거 그대로). 토크 잔차 추정값이
+         맞는지 확인하는 정답 채널로만 쓴다.
+
+         mujoco_ros2_control의 register_sensors()는 URDF의 ros2_control 선언만
+         보고 MJCF를 스캔하지 않으므로, 여기 센서를 더해도 하드웨어 인터페이스
+         쪽에는 아무 영향이 없다. -->
+    <sensor>
+        <force name="probe_force" site="probe_tip"/>
+        <torque name="probe_torque" site="probe_tip"/>
+    </sensor>
 </mujoco>
